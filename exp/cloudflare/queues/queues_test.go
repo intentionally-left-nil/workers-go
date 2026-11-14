@@ -55,7 +55,10 @@ func TestQueue_SendBatch_PassesArray(t *testing.T) {
 }
 
 func TestQueueZeroMetrics(t *testing.T) {
-	metrics := (QueueMetrics{}).toJS()
+	metrics, err := (QueueMetrics{}).toJS()
+	if err != nil {
+		t.Fatalf("toJS() error = %v", err)
+	}
 	for _, key := range []string{"backlogCount", "backlogBytes"} {
 		if v := metrics.Get(key); v.Type() != js.TypeNumber || v.Float() != 0 {
 			t.Errorf("%s = %v, want 0", key, v)

@@ -42,12 +42,12 @@ func workerVersionMetadataFromJS(v js.Value) (WorkerVersionMetadata, error) {
 	return out, nil
 }
 
-func (o WorkerVersionMetadata) toJS() js.Value {
+func (o WorkerVersionMetadata) toJS() (js.Value, error) {
 	obj := jsrt.NewObject()
 	obj.Set("id", o.ID)
 	obj.Set("tag", o.Tag)
 	obj.Set("timestamp", o.Timestamp)
-	return obj
+	return obj, nil
 }
 
 // NewWorkerVersionMetadata resolves the binding named bindingName from env.

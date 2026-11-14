@@ -50,10 +50,17 @@ func TestRateLimit_Limit_Rejects(t *testing.T) {
 func TestRequiredZeroValues(t *testing.T) {
 	// The binding decides whether an empty key is valid. Never silently turn
 	// a supplied string into a missing required property.
-	if got := (RateLimitOptions{}).toJS().Get("key"); got.Type() != js.TypeString || got.String() != "" {
+	opts, err := (RateLimitOptions{}).toJS()
+	if err != nil {
+		t.Fatalf("RateLimitOptions.toJS() error = %v", err)
+	}
+	if got := opts.Get("key"); got.Type() != js.TypeString || got.String() != "" {
 		t.Fatalf("key = %v, want empty string", got)
 	}
-	denied := (RateLimitOutcome{Success: false}).toJS()
+	denied, err := (RateLimitOutcome{Success: false}).toJS()
+	if err != nil {
+		t.Fatalf("RateLimitOutcome.toJS() error = %v", err)
+	}
 	if got := denied.Get("success"); got.Type() != js.TypeBoolean || got.Bool() {
 		t.Fatalf("success = %v, want false", got)
 	}
