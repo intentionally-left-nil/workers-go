@@ -77,6 +77,28 @@ export default defineConfig(({ mode = "kitchensink" }) => {
       };
     case "sockets":
       return { worker };
+    case "recorder":
+      // The Go worker resolves VECTORIZE, DISPATCH and AI through env via
+      // jsrt.Binding, targeting the recorder-callee worker started alongside it.
+      return {
+        worker: {
+          ...worker,
+          name: "recorder-go",
+          env: {
+            VECTORIZE: bindings.worker({ worker: "recorder-callee", exportName: "FakeVectorize" }),
+            DISPATCH: bindings.worker({ worker: "recorder-callee", exportName: "FakeDispatch" }),
+            AI: bindings.worker({ worker: "recorder-callee", exportName: "FakeAi" }),
+          },
+        },
+      };
+    case "recorder-callee":
+      return {
+        worker: {
+          name: "recorder-callee",
+          compatibilityDate: "2025-06-01",
+          entrypoint: "./testdata/workers/recorder/callee.mjs",
+        },
+      };
     default:
       throw new Error(`Unknown fixture: ${mode}`);
   }
