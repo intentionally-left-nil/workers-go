@@ -62,6 +62,15 @@ func AwaitPromise(promiseVal js.Value) (js.Value, error) {
 	return AwaitPromiseContext(context.Background(), promiseVal)
 }
 
+// RejectionMapper converts a rejection reason into a Go error. It runs inside
+// the JavaScript callback, so it must not block or retain reason. Returning nil
+// (or panicking) falls back to the default error.
+type RejectionMapper func(reason js.Value) error
+
+func AwaitPromiseWith(promiseVal js.Value, mapper RejectionMapper) (js.Value, error) {
+	return AwaitPromiseContextWith(context.Background(), promiseVal, mapper)
+}
+
 // AwaitPromiseContext is like AwaitPromise, but returns ctx.Err() as soon as
 // ctx is done instead of waiting for the promise to settle. It cannot stop
 // the underlying JavaScript operation by itself; callers that own it should
@@ -70,6 +79,10 @@ func AwaitPromise(promiseVal js.Value) (js.Value, error) {
 // The result/error channels are buffered so the then/catch callbacks never
 // block (and leak their js.Func) when the caller has already given up.
 func AwaitPromiseContext(ctx context.Context, promiseVal js.Value) (js.Value, error) {
+	return AwaitPromiseContextWith(ctx, promiseVal, nil)
+}
+
+func AwaitPromiseContextWith(ctx context.Context, promiseVal js.Value, mapper RejectionMapper) (js.Value, error) {
 	resultCh := make(chan js.Value, 1)
 	errCh := make(chan error, 1)
 	var then, catch js.Func
@@ -80,7 +93,7 @@ func AwaitPromiseContext(ctx context.Context, promiseVal js.Value) (js.Value, er
 	})
 	catch = js.FuncOf(func(_ js.Value, args []js.Value) any {
 		defer catch.Release()
-		errCh <- fmt.Errorf("failed on promise: %s", errorString(args[0]))
+		errCh <- rejectionToError(args[0], mapper)
 		return js.Undefined()
 	})
 	promiseVal.Call("then", then).Call("catch", catch)
@@ -94,11 +107,29 @@ func AwaitPromiseContext(ctx context.Context, promiseVal js.Value) (js.Value, er
 	}
 }
 
-// errorString stringifies a JavaScript rejection/error value. Rejections
+func rejectionToError(reason js.Value, mapper RejectionMapper) error {
+	if mapper != nil {
+		if err := runMapper(mapper, reason); err != nil {
+			return err
+		}
+	}
+	return fmt.Errorf("failed on promise: %s", ErrorString(reason))
+}
+
+func runMapper(mapper RejectionMapper, reason js.Value) (err error) {
+	defer func() {
+		if recover() != nil {
+			err = nil
+		}
+	}()
+	return mapper(reason)
+}
+
+// ErrorString stringifies a JavaScript rejection/error value. Rejections
 // are usually Error objects, but a Promise can reject with any value and
 // Value.Call panics on non-object values, so primitives are stringified
 // through the String() function instead of a toString method call.
-func errorString(v js.Value) string {
+func ErrorString(v js.Value) string {
 	if v.Type() == js.TypeObject {
 		return v.Call("toString").String()
 	}

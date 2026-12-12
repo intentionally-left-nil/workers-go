@@ -63,6 +63,9 @@ exp/cloudflare/<pkg>/<pkg>.go                                (hand-written, only
   under `exp/cloudflare` or `cloudflare/internal/...` so a future extraction
   of `exp/cloudflare` into its own module doesn't run into Go's `internal/`
   visibility rule.
+* **`exp/cloudflare/bindingerr`** is the error type for a binding call whose
+  rejection has a numeric `code` property; `jsrt.Await` returns it for such
+  rejections.
 * A package may also contain a hand-written `<pkg>.go` file, for anything
   cfgen can't express mechanically (an API that needs multiple statements to
   build, a bridge to another package's types, ...). See `hyperdrive.go`

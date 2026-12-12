@@ -8,6 +8,7 @@ import (
 	"syscall/js"
 	"time"
 
+	"github.com/syumai/workers-go/exp/cloudflare/bindingerr"
 	"github.com/syumai/workers-go/internal/jsutil"
 )
 
@@ -80,7 +81,7 @@ func (t *Socket) Write(b []byte) (n int, err error) {
 	go func() {
 		arr := jsutil.NewUint8Array(len(b))
 		js.CopyBytesToJS(arr, b)
-		_, err = jsutil.AwaitPromise(t.writerVal.Call("write", arr))
+		_, err = bindingerr.Await(t.writerVal.Call("write", arr))
 		// TODO: handle error
 		if err == nil {
 			n = len(b)
