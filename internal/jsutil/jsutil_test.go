@@ -3,6 +3,7 @@
 package jsutil
 
 import (
+	"errors"
 	"reflect"
 	"strings"
 	"syscall/js"
@@ -262,5 +263,60 @@ func TestArrayFrom(t *testing.T) {
 		if got := arr.Index(i).String(); got != w {
 			t.Errorf("ArrayFrom(Set)[%d] = %q, want %q", i, got, w)
 		}
+	}
+}
+
+func rejected(expr string) js.Value {
+	return js.Global().Get("Function").New("return Promise.reject(" + expr + ")").Invoke()
+}
+
+type mappedError struct{ reason string }
+
+func (e *mappedError) Error() string { return "mapped: " + e.reason }
+
+func TestAwaitPromiseWith(t *testing.T) {
+	mapper := func(reason js.Value) error {
+		if reason.Type() == js.TypeObject && reason.Get("code").Type() == js.TypeNumber {
+			return &mappedError{reason: ErrorString(reason)}
+		}
+		return nil
+	}
+
+	tests := []struct {
+		name       string
+		expr       string
+		mapper     RejectionMapper
+		wantMapped bool
+	}{
+		{"the mapper claims it", `Object.assign(new Error("x"), {code: 7})`, mapper, true},
+		{"the mapper declines", `new Error("x")`, mapper, false},
+		{"a nil mapper", `Object.assign(new Error("x"), {code: 7})`, nil, false},
+		{"a panicking mapper is treated as declining", `new Error("x")`, func(js.Value) error { panic("boom") }, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := AwaitPromiseWith(rejected(tt.expr), tt.mapper)
+
+			var mapped *mappedError
+			if got := errors.As(err, &mapped); got != tt.wantMapped {
+				t.Fatalf("err = %v (%T); mapped = %v, want %v", err, err, got, tt.wantMapped)
+			}
+			if !tt.wantMapped && err.Error() != "failed on promise: Error: x" {
+				t.Errorf("Error() = %q, want the default message", err.Error())
+			}
+		})
+	}
+}
+
+func TestAwaitPromiseWithResolved(t *testing.T) {
+	called := false
+	promise := js.Global().Get("Promise").Call("resolve", 42)
+	v, err := AwaitPromiseWith(promise, func(js.Value) error { called = true; return nil })
+	if err != nil || v.Int() != 42 {
+		t.Fatalf("AwaitPromiseWith() = %v, %v; want 42, nil", v, err)
+	}
+	if called {
+		t.Error("the mapper ran for a promise that resolved")
 	}
 }

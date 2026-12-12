@@ -3,9 +3,12 @@
 package images
 
 import (
+	"errors"
 	"strings"
 	"syscall/js"
 	"testing"
+
+	"github.com/syumai/workers-go/exp/cloudflare/bindingerr"
 )
 
 // TestImagesBinding_Input_PassesReadableStream verifies that Input converts
@@ -48,5 +51,20 @@ func TestImagesBinding_Input_PassesReadableStream(t *testing.T) {
 	}
 	if !tr2.JSValue().Equal(tr.JSValue()) {
 		t.Errorf("Transform() chain did not decode to the same underlying handle")
+	}
+}
+
+func TestImagesBinding_Info_RejectionCode(t *testing.T) {
+	fake := js.ValueOf(map[string]any{})
+	fake.Set("info", js.FuncOf(func(this js.Value, args []js.Value) any {
+		return js.Global().Get("Function").New(
+			`return Promise.reject(Object.assign(new Error("failed"), {code: 1234}))`).Invoke()
+	}))
+
+	_, err := ImagesBindingFromJS(fake).Info(strings.NewReader(""), ImageInputOptions{})
+
+	var be *bindingerr.Error
+	if !errors.As(err, &be) || be.Code != 1234 {
+		t.Fatalf("Info() error = %v (%T), want *bindingerr.Error with Code 1234", err, err)
 	}
 }

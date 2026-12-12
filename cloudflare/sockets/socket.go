@@ -9,6 +9,7 @@ import (
 	"syscall/js"
 	"time"
 
+	"github.com/syumai/workers-go/exp/cloudflare/bindingerr"
 	"github.com/syumai/workers-go/internal/jsutil"
 )
 
@@ -120,7 +121,7 @@ func (t *Socket) Write(b []byte) (int, error) {
 	promise := t.writerVal.Call("write", arr)
 	done := make(chan error, 1)
 	go func() {
-		_, err := jsutil.AwaitPromise(promise)
+		_, err := bindingerr.Await(promise)
 		done <- err
 	}()
 	select {

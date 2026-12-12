@@ -6,6 +6,7 @@ import (
 	"errors"
 	"syscall/js"
 
+	"github.com/syumai/workers-go/exp/cloudflare/bindingerr"
 	"github.com/syumai/workers-go/internal/jsutil"
 )
 
@@ -54,7 +55,7 @@ func convertArgs(args []driver.NamedValue) []any {
 func (s *stmt) ExecContext(_ context.Context, args []driver.NamedValue) (driver.Result, error) {
 	argValues := convertArgs(args)
 	resultPromise := s.stmtObj.Call("bind", argValues...).Call("run")
-	resultObj, err := jsutil.AwaitPromise(resultPromise)
+	resultObj, err := bindingerr.Await(resultPromise)
 	if err != nil {
 		return nil, err
 	}
@@ -70,7 +71,7 @@ func (s *stmt) Query([]driver.Value) (driver.Rows, error) {
 func (s *stmt) QueryContext(_ context.Context, args []driver.NamedValue) (driver.Rows, error) {
 	argValues := convertArgs(args)
 	resultPromise := s.stmtObj.Call("bind", argValues...).Call("raw", map[string]any{"columnNames": true})
-	rowsArray, err := jsutil.AwaitPromise(resultPromise)
+	rowsArray, err := bindingerr.Await(resultPromise)
 	if err != nil {
 		return nil, err
 	}
