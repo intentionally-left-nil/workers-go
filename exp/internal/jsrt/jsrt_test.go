@@ -3,10 +3,13 @@
 package jsrt
 
 import (
+	"errors"
 	"strings"
 	"syscall/js"
 	"testing"
 	"time"
+
+	"github.com/syumai/workers-go/exp/internal/bindingerr"
 )
 
 // TestCallRawBytesPanics documents the failure that AnyToJS exists to avoid:
@@ -173,5 +176,15 @@ func TestAnyArgsRejects(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "argument 1") {
 		t.Errorf("error %q does not name the offending argument", err)
+	}
+}
+
+func TestAwaitRejectionCode(t *testing.T) {
+	promise := js.Global().Get("Function").New(`return Promise.reject(Object.assign(new Error("x"), {code: 1234}))`).Invoke()
+	_, err := Await(promise)
+
+	var be *bindingerr.Error
+	if !errors.As(err, &be) || be.Code != 1234 {
+		t.Fatalf("Await() error = %v (%T), want *bindingerr.Error with Code 1234", err, err)
 	}
 }

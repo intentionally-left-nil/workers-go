@@ -20,6 +20,7 @@ import (
 	"syscall/js"
 	"time"
 
+	"github.com/syumai/workers-go/exp/internal/bindingerr"
 	"github.com/syumai/workers-go/internal/jshttp"
 	"github.com/syumai/workers-go/internal/jsutil"
 )
@@ -27,7 +28,7 @@ import (
 // Await awaits a JS Promise, returning its resolved value or an error
 // derived from the rejection reason.
 func Await(p js.Value) (js.Value, error) {
-	return jsutil.AwaitPromise(p)
+	return bindingerr.Await(p)
 }
 
 // Call invokes v.method(args...), recovering any JS exception raised by the
