@@ -5,10 +5,10 @@ import (
 	"net/http"
 	"syscall/js"
 
+	"github.com/syumai/workers-go/exp/cloudflare/bindingerr"
 	"github.com/syumai/workers-go/exp/cloudflare/durableobjects"
 	"github.com/syumai/workers-go/exp/cloudflare/rpc"
 	"github.com/syumai/workers-go/internal/jshttp"
-	"github.com/syumai/workers-go/internal/jsutil"
 )
 
 // DurableObjectNamespace represents the namespace of the durable object.
@@ -79,7 +79,7 @@ func (s *DurableObjectStub) Fetch(req *http.Request) (*http.Response, error) {
 	jsReq := jshttp.ToJSRequest(req)
 
 	promise := s.val.Call("fetch", jsReq)
-	jsRes, err := jsutil.AwaitPromise(promise)
+	jsRes, err := bindingerr.Await(promise)
 	if err != nil {
 		return nil, err
 	}
@@ -118,7 +118,7 @@ func (s *DurableObjectStub) FetchWebSocket(w http.ResponseWriter, req *http.Requ
 	jsReq := jshttp.ToJSRequest(req)
 
 	promise := s.val.Call("fetch", jsReq)
-	jsRes, err := jsutil.AwaitPromise(promise)
+	jsRes, err := bindingerr.Await(promise)
 	if err != nil {
 		return err
 	}

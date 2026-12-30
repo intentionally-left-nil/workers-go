@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"syscall/js"
 
+	"github.com/syumai/workers-go/exp/cloudflare/bindingerr"
 	"github.com/syumai/workers-go/internal/jshttp"
 	"github.com/syumai/workers-go/internal/jsutil"
 )
@@ -58,7 +59,7 @@ func fetch(namespace js.Value, req *http.Request, init *RequestInit) (*http.Resp
 		return namespace.Call("fetch", reqValue, initValue)
 	}()
 
-	jsRes, err := jsutil.AwaitPromiseContext(ctx, promise)
+	jsRes, err := bindingerr.AwaitContext(ctx, promise)
 	if err != nil {
 		release()
 		return nil, err

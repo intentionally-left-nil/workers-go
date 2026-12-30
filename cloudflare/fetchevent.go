@@ -4,6 +4,7 @@ import (
 	"syscall/js"
 
 	"github.com/syumai/workers-go/cloudflare/internal/cfruntimecontext"
+	"github.com/syumai/workers-go/exp/cloudflare/bindingerr"
 	"github.com/syumai/workers-go/internal/jsutil"
 )
 
@@ -38,7 +39,7 @@ func WaitUntil(task func()) {
 // see: https://developers.cloudflare.com/workers/runtime-apis/fetch-event/#passthroughonexception
 func PassThroughOnException() {
 	exCtx := cfruntimecontext.MustGetExecutionContext()
-	jsutil.AwaitPromise(jsutil.NewPromise(js.FuncOf(func(this js.Value, pArgs []js.Value) any {
+	bindingerr.Await(jsutil.NewPromise(js.FuncOf(func(this js.Value, pArgs []js.Value) any {
 		resolve := pArgs[0]
 		go func() {
 			exCtx.Call("passThroughOnException")
